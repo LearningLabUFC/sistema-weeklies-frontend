@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { tasksApi } from '@/features/weeklies/api/tasksApi';
 import { weekliesApi } from '@/features/weeklies/api/weekliesApi';
@@ -54,10 +54,6 @@ describe('AddWeeklyTaskModal Component', () => {
       pagina: 1,
       limite: 50,
     });
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it('permite criar nova tarefa inline na weekly (W09)', async () => {

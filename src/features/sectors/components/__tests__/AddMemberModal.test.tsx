@@ -67,7 +67,9 @@ describe('AddMemberModal Component', () => {
       />,
     );
 
-    const triggers = await screen.findAllByRole('combobox');
+    await screen.findByText('2 disponíveis');
+
+    const triggers = screen.getAllByRole('combobox');
     await user.click(triggers[0]);
     await user.keyboard('{Enter}');
 

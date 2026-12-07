@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AlertDialogProvider } from '@/context/AlertDialogProvider';
 import { tasksApi } from '@/features/weeklies/api/tasksApi';
@@ -51,10 +51,6 @@ describe('InviteCollaboratorModal', () => {
       pagina: 1,
       limite: 20,
     });
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it('renderiza o título, campo de busca e lista de colaboradores elegíveis', async () => {
@@ -142,7 +138,6 @@ describe('InviteCollaboratorModal', () => {
   });
 
   it('exibe alerta de erro quando a API rejeita a atribuição', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(tasksApi.assign).mockRejectedValue(
       new Error('Já existe um convite pendente para este membro nesta tarefa.'),
     );
