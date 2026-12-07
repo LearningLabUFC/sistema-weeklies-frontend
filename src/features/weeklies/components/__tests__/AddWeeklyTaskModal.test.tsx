@@ -57,7 +57,7 @@ describe('AddWeeklyTaskModal Component', () => {
   });
 
   it('permite criar nova tarefa inline na weekly (W09)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     vi.mocked(weekliesApi.addTask).mockResolvedValueOnce({
       id: 'wt-1',
       task_id: 'new-task-1',
@@ -108,7 +108,7 @@ describe('AddWeeklyTaskModal Component', () => {
   });
 
   it('permite vincular tarefa existente pendente à weekly (W09)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     vi.mocked(weekliesApi.addTask).mockResolvedValueOnce({
       id: 'wt-2',
       task_id: 'task-1',
