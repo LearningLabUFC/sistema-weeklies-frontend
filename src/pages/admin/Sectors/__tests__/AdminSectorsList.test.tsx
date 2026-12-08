@@ -1,14 +1,13 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ROLE_IDS } from '@/config/roles';
 import { sectorsApi } from '@/features/sectors/api/sectorsApi';
-import { SectorProvider } from '@/features/sectors/context/SectorContext';
 import { useAlertDialog } from '@/hooks/useAlertDialog';
 import { useAuth } from '@/hooks/useAuth';
 import AdminSectorsList from '@/pages/admin/Sectors/AdminSectorsList';
+import { renderWithProviders } from '@/test/renderWithProviders';
 
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: vi.fn(),
@@ -24,6 +23,33 @@ vi.mock('@/features/sectors/api/sectorsApi', () => ({
     delete: vi.fn(),
   },
 }));
+
+const mockAuthWithRole = (
+  globalRole: string,
+  overrides: { id?: string; nome_completo?: string; email?: string } = {},
+) => {
+  vi.mocked(useAuth).mockReturnValue({
+    user: {
+      id: overrides.id ?? 'admin-1',
+      nome_completo: overrides.nome_completo ?? 'Admin',
+      email: overrides.email ?? 'admin@ufc.br',
+      matricula: '1',
+      data_nascimento: '2000-01-01',
+      data_ingresso: '2024-01-01',
+      meta_horas_semanais: 12,
+      foto_perfil: '',
+      curso_id: 'c1',
+      status_id: '1fa85f64-5717-4562-b3fc-2c963f66afa2',
+      global_role: globalRole,
+    },
+    isAuthenticated: true,
+    loading: false,
+    login: vi.fn(),
+    logout: vi.fn(),
+    registerUser: vi.fn(),
+    checkUserStatus: vi.fn(),
+  });
+};
 
 describe('AdminSectorsList Page', () => {
   const mockShowAlert = vi.fn();
@@ -54,41 +80,12 @@ describe('AdminSectorsList Page', () => {
   });
 
   it('deve listar setores e permitir abrir modal de novo setor', async () => {
-    const user = userEvent.setup();
-    vi.mocked(useAuth).mockReturnValue({
-      user: {
-        id: 'admin-1',
-        nome_completo: 'Admin',
-        email: 'admin@ufc.br',
-        matricula: '1',
-        data_nascimento: '2000-01-01',
-        data_ingresso: '2024-01-01',
-        meta_horas_semanais: 12,
-        foto_perfil: '',
-        curso_id: 'c1',
-        status_id: '1fa85f64-5717-4562-b3fc-2c963f66afa2',
-        global_role: ROLE_IDS.ADMIN,
-      },
-      isAuthenticated: true,
-      loading: false,
-      login: vi.fn(),
-      logout: vi.fn(),
-      registerUser: vi.fn(),
-      checkUserStatus: vi.fn(),
-    });
+    const user = userEvent.setup({ delay: null });
+    mockAuthWithRole(ROLE_IDS.ADMIN);
 
-    render(
-      <MemoryRouter>
-        <SectorProvider>
-          <AdminSectorsList />
-        </SectorProvider>
-      </MemoryRouter>,
-    );
+    renderWithProviders(<AdminSectorsList />);
 
-    await waitFor(() => {
-      expect(screen.getByText('Front-end')).toBeInTheDocument();
-    });
-
+    expect(await screen.findByText('Front-end')).toBeInTheDocument();
     expect(screen.getByText('Setor de interfaces')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();
@@ -99,77 +96,27 @@ describe('AdminSectorsList Page', () => {
     expect(screen.getByText('Criar Novo Setor')).toBeInTheDocument();
   });
 
-  it('deve exibir botão de exclusão apenas para Super Admin (S05)', async () => {
-    // 1. Regular Admin não deve ter botão de exclusão S05
-    vi.mocked(useAuth).mockReturnValue({
-      user: {
-        id: 'admin-1',
-        nome_completo: 'Admin',
-        email: 'admin@ufc.br',
-        matricula: '1',
-        data_nascimento: '2000-01-01',
-        data_ingresso: '2024-01-01',
-        meta_horas_semanais: 12,
-        foto_perfil: '',
-        curso_id: 'c1',
-        status_id: '1fa85f64-5717-4562-b3fc-2c963f66afa2',
-        global_role: ROLE_IDS.ADMIN,
-      },
-      isAuthenticated: true,
-      loading: false,
-      login: vi.fn(),
-      logout: vi.fn(),
-      registerUser: vi.fn(),
-      checkUserStatus: vi.fn(),
-    });
+  it('não deve exibir botão de exclusão (S05) para Admin comum', async () => {
+    mockAuthWithRole(ROLE_IDS.ADMIN);
 
-    const { rerender } = render(
-      <MemoryRouter>
-        <SectorProvider>
-          <AdminSectorsList />
-        </SectorProvider>
-      </MemoryRouter>,
-    );
+    renderWithProviders(<AdminSectorsList />);
 
-    await waitFor(() => {
-      expect(screen.getByText('Front-end')).toBeInTheDocument();
-    });
-
+    expect(await screen.findByText('Front-end')).toBeInTheDocument();
     expect(
       screen.queryByTitle(/desativar setor \(soft delete\)/i),
     ).not.toBeInTheDocument();
+  });
 
-    // 2. Super Admin deve ter botão de exclusão S05
-    vi.mocked(useAuth).mockReturnValue({
-      user: {
-        id: 'super-1',
-        nome_completo: 'Super Admin',
-        email: 'super@ufc.br',
-        matricula: '1',
-        data_nascimento: '2000-01-01',
-        data_ingresso: '2024-01-01',
-        meta_horas_semanais: 12,
-        foto_perfil: '',
-        curso_id: 'c1',
-        status_id: '1fa85f64-5717-4562-b3fc-2c963f66afa2',
-        global_role: ROLE_IDS.SUPER_ADMIN,
-      },
-      isAuthenticated: true,
-      loading: false,
-      login: vi.fn(),
-      logout: vi.fn(),
-      registerUser: vi.fn(),
-      checkUserStatus: vi.fn(),
+  it('deve exibir botão de exclusão (S05) para Super Admin', async () => {
+    mockAuthWithRole(ROLE_IDS.SUPER_ADMIN, {
+      id: 'super-1',
+      nome_completo: 'Super Admin',
+      email: 'super@ufc.br',
     });
 
-    rerender(
-      <MemoryRouter>
-        <SectorProvider>
-          <AdminSectorsList />
-        </SectorProvider>
-      </MemoryRouter>,
-    );
+    renderWithProviders(<AdminSectorsList />);
 
+    expect(await screen.findByText('Front-end')).toBeInTheDocument();
     expect(
       screen.getByTitle(/desativar setor \(soft delete\)/i),
     ).toBeInTheDocument();
