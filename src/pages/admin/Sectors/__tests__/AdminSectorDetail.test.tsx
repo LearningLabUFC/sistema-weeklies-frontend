@@ -1,12 +1,12 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { sectorsApi } from '@/features/sectors/api/sectorsApi';
-import { SectorProvider } from '@/features/sectors/context/SectorContext';
 import { useAlertDialog } from '@/hooks/useAlertDialog';
 import AdminSectorDetail from '@/pages/admin/Sectors/AdminSectorDetail';
+import { renderWithProviders } from '@/test/renderWithProviders';
 
 vi.mock('@/hooks/useAlertDialog', () => ({
   useAlertDialog: vi.fn(),
@@ -14,12 +14,22 @@ vi.mock('@/hooks/useAlertDialog', () => ({
 
 vi.mock('@/features/sectors/api/sectorsApi', () => ({
   sectorsApi: {
-    list: vi.fn().mockResolvedValue({ setores: [] }),
     getById: vi.fn(),
     updateMemberRole: vi.fn(),
     removeMember: vi.fn(),
   },
 }));
+
+const renderAdminSectorDetail = (sectorId = 'sec-123') => {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/admin/setores/:sectorId" element={<AdminSectorDetail />} />
+    </Routes>,
+    {
+      routerProps: { initialEntries: [`/admin/setores/${sectorId}`] },
+    },
+  );
+};
 
 describe('AdminSectorDetail Page', () => {
   let mockAlertConfig: { onConfirm?: () => void } = {};
@@ -59,22 +69,9 @@ describe('AdminSectorDetail Page', () => {
   });
 
   it('deve carregar detalhes do setor e exibir lista de membros com papéis', async () => {
-    render(
-      <MemoryRouter initialEntries={['/admin/setores/sec-123']}>
-        <SectorProvider>
-          <Routes>
-            <Route
-              path="/admin/setores/:sectorId"
-              element={<AdminSectorDetail />}
-            />
-          </Routes>
-        </SectorProvider>
-      </MemoryRouter>,
-    );
+    renderAdminSectorDetail();
 
-    await waitFor(() => {
-      expect(screen.getByText('Back-end Python')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Back-end Python')).toBeInTheDocument();
 
     expect(screen.getByText('Lucas Rocha')).toBeInTheDocument();
     expect(screen.getByText('Mariana Lima')).toBeInTheDocument();
@@ -87,27 +84,14 @@ describe('AdminSectorDetail Page', () => {
   });
 
   it('permite alternar papel do membro com confirmação (S08)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     vi.mocked(sectorsApi.updateMemberRole).mockResolvedValueOnce({
       mensagem: 'Papel atualizado com sucesso.',
     });
 
-    render(
-      <MemoryRouter initialEntries={['/admin/setores/sec-123']}>
-        <SectorProvider>
-          <Routes>
-            <Route
-              path="/admin/setores/:sectorId"
-              element={<AdminSectorDetail />}
-            />
-          </Routes>
-        </SectorProvider>
-      </MemoryRouter>,
-    );
+    renderAdminSectorDetail();
 
-    await waitFor(() => {
-      expect(screen.getByText('Lucas Rocha')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Lucas Rocha')).toBeInTheDocument();
 
     // Clica em "Tornar líder" no Lucas Rocha
     const toggleBtn = screen.getByRole('button', { name: /tornar líder/i });
@@ -126,27 +110,14 @@ describe('AdminSectorDetail Page', () => {
   });
 
   it('permite remover membro do setor com confirmação (S07)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     vi.mocked(sectorsApi.removeMember).mockResolvedValueOnce({
       mensagem: 'Membro removido com sucesso.',
     });
 
-    render(
-      <MemoryRouter initialEntries={['/admin/setores/sec-123']}>
-        <SectorProvider>
-          <Routes>
-            <Route
-              path="/admin/setores/:sectorId"
-              element={<AdminSectorDetail />}
-            />
-          </Routes>
-        </SectorProvider>
-      </MemoryRouter>,
-    );
+    renderAdminSectorDetail();
 
-    await waitFor(() => {
-      expect(screen.getByText('Lucas Rocha')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Lucas Rocha')).toBeInTheDocument();
 
     const removeBtns = screen.getAllByTitle(/remover do setor/i);
     await user.click(removeBtns[0]);

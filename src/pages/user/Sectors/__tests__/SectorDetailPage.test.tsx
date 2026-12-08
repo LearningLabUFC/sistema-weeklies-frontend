@@ -1,11 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { fireEvent, screen } from '@testing-library/react';
+import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { sectorsApi } from '@/features/sectors/api/sectorsApi';
-import { useSectorContext } from '@/features/sectors/context/useSectorContext';
+import type { SectorContextType } from '@/features/sectors/context/sectorContextDef';
 import { useAuth } from '@/hooks/useAuth';
 import SectorDetailPage from '@/pages/user/Sectors/SectorDetailPage';
+import { renderWithProviders } from '@/test/renderWithProviders';
 import type { SectorDetail } from '@/types/sectors';
 import type { User } from '@/types/user';
 
@@ -17,10 +18,6 @@ vi.mock('@/features/sectors/api/sectorsApi', () => ({
   sectorsApi: {
     getById: vi.fn(),
   },
-}));
-
-vi.mock('@/features/sectors/context/useSectorContext', () => ({
-  useSectorContext: vi.fn(),
 }));
 
 const mockSector: SectorDetail = {
@@ -51,13 +48,19 @@ const mockSector: SectorDetail = {
   ],
 };
 
-const renderSectorDetailPage = (sectorId = 'sec-123') => {
-  return render(
-    <MemoryRouter initialEntries={[`/setores/${sectorId}`]}>
-      <Routes>
-        <Route path="/setores/:sectorId" element={<SectorDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
+const renderSectorDetailPage = (
+  sectorContext?: Partial<SectorContextType>,
+  sectorId = 'sec-123',
+) => {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/" element={null} />
+      <Route path="/setores/:sectorId" element={<SectorDetailPage />} />
+    </Routes>,
+    {
+      routerProps: { initialEntries: [`/setores/${sectorId}`] },
+      sectorContext,
+    },
   );
 };
 
@@ -83,29 +86,14 @@ describe('SectorDetailPage', () => {
       loading: false,
       checkUserStatus: vi.fn(),
     });
-
-    vi.mocked(useSectorContext).mockReturnValue({
-      sectors: [],
-      mySectors: [],
-      isMemberOf: vi.fn().mockReturnValue(false),
-      getMyRole: vi.fn().mockReturnValue(null),
-      selectedSectorId: null,
-      selectedSectorName: null,
-      selectedSector: null,
-      selectSector: mockSelectSector,
-      setSelectedSectorId: vi.fn(),
-      clearSelectedSector: vi.fn(),
-      isLoading: false,
-      refreshSectors: vi.fn(),
-    });
   });
 
   it('renderiza os dados do setor, métricas, líderes e integrantes para usuário externo', async () => {
-    renderSectorDetailPage();
+    renderSectorDetailPage({ selectSector: mockSelectSector });
 
-    await waitFor(() => {
-      expect(screen.getByText('Inteligência Artificial')).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText('Inteligência Artificial'),
+    ).toBeInTheDocument();
 
     expect(
       screen.getByText(
@@ -131,8 +119,7 @@ describe('SectorDetailPage', () => {
   });
 
   it('exibe badge e botão de Weekly quando usuário é membro da equipe', async () => {
-    vi.mocked(useSectorContext).mockReturnValue({
-      sectors: [],
+    renderSectorDetailPage({
       mySectors: [
         {
           id: 'sec-123',
@@ -142,25 +129,12 @@ describe('SectorDetailPage', () => {
           papel: 'membro',
         },
       ],
-      isMemberOf: vi.fn((id: string) => id === 'sec-123'),
-      getMyRole: vi.fn((id: string) => (id === 'sec-123' ? 'membro' : null)),
-      selectedSectorId: null,
-      selectedSectorName: null,
-      selectedSector: null,
       selectSector: mockSelectSector,
-      setSelectedSectorId: vi.fn(),
-      clearSelectedSector: vi.fn(),
-      isLoading: false,
-      refreshSectors: vi.fn(),
     });
 
-    renderSectorDetailPage();
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Você é Membro deste Setor/i),
-      ).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText(/Você é Membro deste Setor/i),
+    ).toBeInTheDocument();
 
     const weeklyBtn = screen.getByText('Ir para Minhas Weeklies');
     expect(weeklyBtn).toBeInTheDocument();
@@ -173,11 +147,9 @@ describe('SectorDetailPage', () => {
   });
 
   it('permite buscar integrantes por nome ou e-mail', async () => {
-    renderSectorDetailPage();
+    renderSectorDetailPage({ selectSector: mockSelectSector });
 
-    await waitFor(() => {
-      expect(screen.getByText('Bob Silva')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Bob Silva')).toBeInTheDocument();
 
     const searchInput = screen.getByPlaceholderText(
       'Buscar membro por nome ou e-mail...',
@@ -201,13 +173,11 @@ describe('SectorDetailPage', () => {
       new Error('Erro de conexão com o servidor.'),
     );
 
-    renderSectorDetailPage();
+    renderSectorDetailPage({ selectSector: mockSelectSector });
 
-    await waitFor(() => {
-      expect(
-        screen.getByText('Não foi possível carregar o setor'),
-      ).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText('Não foi possível carregar o setor'),
+    ).toBeInTheDocument();
 
     expect(
       screen.getByText('Erro de conexão com o servidor.'),
