@@ -182,7 +182,7 @@ export function AddMemberModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={open => !open && handleClose()}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-md overflow-hidden">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-md sm:max-w-md overflow-hidden">
         <form onSubmit={handleSubmit} className="min-w-0">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -279,9 +279,16 @@ export function AddMemberModal({
                       }
                     />
                   </SelectTrigger>
-                  <SelectContent className="w-(--radix-select-trigger-width) max-w-(--radix-select-trigger-width) max-h-56">
+                  <SelectContent
+                    position="popper"
+                    className="w-(--radix-select-trigger-width) max-w-(--radix-select-trigger-width) max-h-56"
+                  >
                     {availableUsers.map(u => (
-                      <SelectItem key={u.id} value={u.id}>
+                      <SelectItem
+                        key={u.id}
+                        value={u.id}
+                        className="*:[span]:last:min-w-0"
+                      >
                         <span className="block min-w-0 max-w-full truncate">
                           {u.nome_completo} ({u.email})
                         </span>
@@ -299,7 +306,10 @@ export function AddMemberModal({
                 onValueChange={(val: SectorMemberRole) => setPapel(val)}
                 disabled={addMutation.isMutating}
               >
-                <SelectTrigger id="select-role">
+                <SelectTrigger
+                  id="select-role"
+                  className="w-full min-w-0 overflow-hidden *:data-[slot=select-value]:block! *:data-[slot=select-value]:min-w-0! *:data-[slot=select-value]:truncate!"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
