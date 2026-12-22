@@ -65,7 +65,10 @@ export function useAsyncQuery<TResult>(
       const timer = setTimeout(() => {
         setIsLoading(false);
       }, 0);
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+        queryIdRef.current += 1;
+      };
     }
 
     let isMounted = true;
@@ -79,6 +82,7 @@ export function useAsyncQuery<TResult>(
     return () => {
       isMounted = false;
       clearTimeout(timer);
+      queryIdRef.current += 1;
     };
   }, [fetchData, enabled, queryFn]);
 
